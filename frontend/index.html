@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Resume Analyzer</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <!-- ── Header ── -->
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">📄</span>
+        <span class="logo-text">ResumeAI</span>
+      </div>
+      <nav>
+        <a href="#upload-section">Analyze</a>
+        <a href="/docs" target="_blank">API Docs</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ── Hero ── -->
+  <section class="hero">
+    <h1 class="hero-title">AI Resume Analyzer</h1>
+    <p class="hero-sub">Upload your resume · Paste a job description · Get instant AI-powered insights</p>
+  </section>
+
+  <!-- ── Input Section ── -->
+  <main id="upload-section">
+    <div class="input-grid">
+
+      <!-- Upload Card -->
+      <div class="card" id="upload-card">
+        <div class="card-header">
+          <span class="card-icon">📎</span>
+          <h2>Upload Resume</h2>
+        </div>
+        <div class="drop-zone" id="drop-zone">
+          <div class="drop-icon">⬆️</div>
+          <p class="drop-text">Drag & drop your resume here</p>
+          <p class="drop-sub">or</p>
+          <label class="btn btn-outline" for="file-input">Browse File</label>
+          <input type="file" id="file-input" accept=".pdf,.docx" hidden />
+        </div>
+        <div class="file-info hidden" id="file-info">
+          <span class="file-icon">📄</span>
+          <span id="file-name"></span>
+          <span id="file-size" class="file-size"></span>
+          <button class="remove-btn" id="remove-file" title="Remove">✕</button>
+        </div>
+      </div>
+
+      <!-- Job Description Card -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">💼</span>
+          <h2>Job Description</h2>
+        </div>
+        <textarea
+          id="job-desc"
+          placeholder="Paste the full job description here..."
+          spellcheck="false"
+        >We are looking for a Data Scientist with strong experience in Python, Machine Learning, Deep Learning, SQL, TensorFlow, NLP, and Scikit-learn. The candidate should be familiar with Pandas, NumPy, Statistics, and data visualization tools like Tableau or Power BI. Experience with Docker, AWS, and MLflow is a plus.</textarea>
+        <div class="char-count"><span id="char-count">0</span> characters</div>
+      </div>
+    </div>
+
+    <!-- Analyze Button -->
+    <div class="btn-row">
+      <button class="btn btn-primary" id="analyze-btn">
+        <span class="btn-icon">🔍</span> Analyze Resume
+      </button>
+    </div>
+
+    <!-- Error Banner -->
+    <div class="error-banner hidden" id="error-banner">
+      <span class="error-icon">⚠️</span>
+      <span id="error-msg"></span>
+    </div>
+
+    <!-- Loading -->
+    <div class="loader hidden" id="loader">
+      <div class="spinner"></div>
+      <p>Analyzing your resume with AI<span class="dots"></span></p>
+    </div>
+
+    <!-- ── Results ── -->
+    <div id="results" class="hidden">
+
+      <!-- Score Dashboard -->
+      <div class="section-title">📊 Match Score Dashboard</div>
+      <div class="scores-grid">
+        <div class="score-card">
+          <div class="score-ring-wrap">
+            <canvas id="semantic-ring" width="140" height="140"></canvas>
+            <div class="ring-label">
+              <span class="ring-value" id="semantic-val">0%</span>
+              <span class="ring-sub">Semantic</span>
+            </div>
+          </div>
+        </div>
+        <div class="score-card">
+          <div class="score-ring-wrap">
+            <canvas id="skill-ring" width="140" height="140"></canvas>
+            <div class="ring-label">
+              <span class="ring-value" id="skill-val">0%</span>
+              <span class="ring-sub">Skill Overlap</span>
+            </div>
+          </div>
+        </div>
+        <div class="score-card overall-card">
+          <div class="overall-score" id="overall-score">0%</div>
+          <div class="overall-label">Overall Score</div>
+          <div class="confidence-chip" id="confidence-chip"></div>
+        </div>
+      </div>
+
+      <!-- Candidate Info + Skills Row -->
+      <div class="two-col">
+
+        <!-- Candidate Info -->
+        <div class="card">
+          <div class="card-header"><span class="card-icon">👤</span><h2>Candidate Info</h2></div>
+          <div class="info-table" id="candidate-info"></div>
+          <div id="projects-block" class="sub-block hidden">
+            <div class="sub-title">🗂️ Projects</div>
+            <ul id="projects-list"></ul>
+          </div>
+        </div>
+
+        <!-- Skills -->
+        <div class="card">
+          <div class="card-header"><span class="card-icon">🧠</span><h2>Skills</h2></div>
+          <div class="skill-section">
+            <div class="skill-label">Resume Skills</div>
+            <div class="badges" id="resume-skills"></div>
+          </div>
+          <div class="skill-section">
+            <div class="skill-label matched-label">✅ Matched Skills</div>
+            <div class="badges" id="matched-skills"></div>
+          </div>
+          <div class="skill-section">
+            <div class="skill-label missing-label">❌ Missing Skills</div>
+            <div class="badges" id="missing-skills"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Skill Bar Chart -->
+      <div class="card chart-card" id="chart-card">
+        <div class="card-header"><span class="card-icon">📈</span><h2>Skill Match Visualization</h2></div>
+        <div class="chart-wrap">
+          <canvas id="skill-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Suggestions + Roles Row -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><span class="card-icon">💡</span><h2>Improvement Suggestions</h2></div>
+          <pre class="suggestions-box" id="suggestions"></pre>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-icon">🎯</span><h2>Suggested Job Roles</h2></div>
+          <div id="roles-chart-wrap" class="chart-wrap">
+            <canvas id="roles-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Download -->
+      <div class="btn-row">
+        <button class="btn btn-success" id="download-btn">⬇️ Download PDF Report</button>
+      </div>
+
+    </div><!-- /results -->
+  </main>
+
+  <footer>
+    <p>AI Resume Analyzer &mdash; Powered by Sentence-BERT &amp; FastAPI</p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
